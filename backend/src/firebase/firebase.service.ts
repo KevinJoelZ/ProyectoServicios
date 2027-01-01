@@ -15,14 +15,20 @@ export class FirebaseService implements OnModuleInit {
       console.log('Firebase admin loaded:', !!admin);
       console.log('Firebase credential available:', !!admin.credential);
       
-      // Try to load credentials from Firebase service account JSON file
+      // Try to load credentials from Firebase service account JSON file or env var
       const credentialsPath = path.join(process.cwd(), 'firebase-service-account.json');
-      
-      if (fs.existsSync(credentialsPath)) {
-        console.log('Loading Firebase credentials from service account JSON file');
+      const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+      const hasFileCredentials = fs.existsSync(credentialsPath);
+      const hasEnvCredentials = !!serviceAccountJson;
+
+      if (hasFileCredentials || hasEnvCredentials) {
+        console.log('Loading Firebase credentials from service account');
+        const credential = hasFileCredentials
+          ? credentialsPath
+          : JSON.parse(serviceAccountJson as string);
         // Use the original Firebase service account JSON file
         admin.initializeApp({
-          credential: admin.credential.cert(credentialsPath),
+          credential: admin.credential.cert(credential),
           databaseURL: 'https://proyecto-servicios-7d582-default-rtdb.firebaseio.com',
           storageBucket: 'proyecto-servicios-7d582.appspot.com',
         });
