@@ -1,0 +1,105 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    
+    "users": {
+      ".read": "auth != null && auth.token.email == 'joelmoreno270599@gmail.com'",
+      ".write": "auth != null && auth.token.email == 'joelmoreno270599@gmail.com'",
+      "$uid": {
+        ".validate": "newData.hasChildren(['email', 'nombres', 'apellidos', 'rol', 'estado']) && newData.child('email').isString() && newData.child('email').val().matches(/^[^@]+@[^@]+\\.[^@]+$/) && (newData.child('rol').val() == 'ADMIN' || newData.child('rol').val() == 'CLIENT' || newData.child('rol').val() == 'TECHNICIAN' || newData.child('rol').val() == 'SUPERVISOR') && (newData.child('estado').val() == 'ACTIVE' || newData.child('estado').val() == 'INACTIVE' || newData.child('estado').val() == 'PENDING')"
+      },
+      ".indexOn": ["email", "rol", "estado"]
+    },
+    
+    "clientes": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email == 'joelmoreno270599@gmail.com'",
+      "$clienteId": {
+        ".validate": "newData.hasChildren(['nombres', 'apellidos', 'email', 'telefono', 'estado']) && newData.child('email').isString() && newData.child('email').val().matches(/^[^@]+@[^@]+\\.[^@]+$/) && (newData.child('estado').val() == 'ACTIVE' || newData.child('estado').val() == 'INACTIVE' || newData.child('estado').val() == 'PENDING')"
+      },
+      ".indexOn": ["userId", "estado", "email"]
+    },
+    
+    "tecnicos": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email == 'joelmoreno270599@gmail.com'",
+      "$tecnicoId": {
+        ".validate": "newData.hasChildren(['nombres', 'apellidos', 'email', 'telefono', 'especialidad', 'estado']) && newData.child('email').isString() && newData.child('email').val().matches(/^[^@]+@[^@]+\\.[^@]+$/) && (newData.child('estado').val() == 'ACTIVE' || newData.child('estado').val() == 'INACTIVE' || newData.child('estado').val() == 'PENDING')"
+      },
+      ".indexOn": ["userId", "estado", "especialidad"]
+    },
+    
+    "servicios": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email == 'joelmoreno270599@gmail.com'",
+      "$servicioId": {
+        ".validate": "newData.hasChildren(['nombre', 'descripcion', 'precio', 'categoria', 'estado']) && newData.child('nombre').isString() && newData.child('nombre').val().length > 0 && newData.child('precio').isNumber() && newData.child('precio').val() >= 0 && (newData.child('estado').val() == 'ACTIVE' || newData.child('estado').val() == 'INACTIVE')"
+      },
+      ".indexOn": ["categoria", "estado", "precio"]
+    },
+    
+    "solicitudes": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$solicitudId": {
+        ".validate": "newData.hasChildren(['clienteId', 'servicioId', 'descripcion', 'estado', 'fecha_creacion']) && (newData.child('estado').val() == 'PENDING' || newData.child('estado').val() == 'IN_PROGRESS' || newData.child('estado').val() == 'COMPLETED' || newData.child('estado').val() == 'CANCELLED')"
+      },
+      ".indexOn": ["clienteId", "servicioId", "estado", "fecha_creacion"]
+    },
+    
+    "proyectos": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$proyectoId": {
+        ".validate": "newData.hasChildren(['clienteId', 'tecnicoId', 'solicitudId', 'estado', 'avance']) && (newData.child('estado').val() == 'PENDING' || newData.child('estado').val() == 'IN_PROGRESS' || newData.child('estado').val() == 'COMPLETED' || newData.child('estado').val() == 'CANCELLED') && newData.child('avance').isNumber() && newData.child('avance').val() >= 0 && newData.child('avance').val() <= 100"
+      },
+      ".indexOn": ["clienteId", "tecnicoId", "estado", "avance"]
+    },
+    
+    "pagos": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email == 'joelmoreno270599@gmail.com'",
+      "$pagoId": {
+        ".validate": "newData.hasChildren(['clienteId', 'proyectoId', 'monto', 'estado', 'fecha_pago']) && newData.child('monto').isNumber() && newData.child('monto').val() > 0 && (newData.child('estado').val() == 'PENDING' || newData.child('estado').val() == 'COMPLETED' || newData.child('estado').val() == 'CANCELLED' || newData.child('estado').val() == 'REFUNDED')"
+      },
+      ".indexOn": ["clienteId", "proyectoId", "estado", "fecha_pago"]
+    },
+    
+    "documentos": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email == 'joelmoreno270599@gmail.com'",
+      "$documentoId": {
+        ".validate": "newData.hasChildren(['nombre', 'tipo', 'url', 'proyectoId', 'estado']) && (newData.child('tipo').val() == 'CONTRACT' || newData.child('tipo').val() == 'INVOICE' || newData.child('tipo').val() == 'REPORT' || newData.child('tipo').val() == 'EVIDENCE' || newData.child('tipo').val() == 'OTHER') && (newData.child('estado').val() == 'ACTIVE' || newData.child('estado').val() == 'INACTIVE' || newData.child('estado').val() == 'DELETED')"
+      },
+      ".indexOn": ["proyectoId", "tipo", "estado"]
+    },
+    
+    "notificaciones": {
+      ".read": "auth != null && auth.token.email == 'joelmoreno270599@gmail.com'",
+      ".write": "auth != null && auth.token.email == 'joelmoreno270599@gmail.com'",
+      "$notificacionId": {
+        ".validate": "newData.hasChildren(['userId', 'titulo', 'mensaje', 'tipo', 'leido']) && (newData.child('tipo').val() == 'INFO' || newData.child('tipo').val() == 'WARNING' || newData.child('tipo').val() == 'ERROR' || newData.child('tipo').val() == 'SUCCESS') && newData.child('leido').isBoolean()"
+      },
+      ".indexOn": ["userId", "tipo", "leido"]
+    },
+    
+    "logs": {
+      ".read": "auth != null && auth.token.email == 'joelmoreno270599@gmail.com'",
+      ".write": "auth != null && auth.token.email == 'joelmoreno270599@gmail.com'",
+      "$logId": {
+        ".validate": "newData.hasChildren(['accion', 'userId', 'fecha', 'ip']) && newData.child('accion').isString() && newData.child('accion').val().length > 0"
+      },
+      ".indexOn": ["userId", "accion", "fecha"]
+    },
+    
+    "auditoria": {
+      ".read": "auth != null && auth.token.email == 'joelmoreno270599@gmail.com'",
+      ".write": "auth != null && auth.token.email == 'joelmoreno270599@gmail.com'",
+      "$auditoriaId": {
+        ".validate": "newData.hasChildren(['entidad', 'accion', 'userId', 'fecha', 'cambios']) && (newData.child('accion').val() == 'CREATE' || newData.child('accion').val() == 'UPDATE' || newData.child('accion').val() == 'DELETE')"
+      },
+      ".indexOn": ["entidad", "accion", "userId", "fecha"]
+    }
+  }
+}

@@ -1,0 +1,304 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  CLIENT
+  TECHNICIAN
+  SUPERVISOR
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum ServiceStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum ProjectStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  ON_HOLD
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum ContractStatus {
+  DRAFT
+  ACTIVE
+  EXPIRED
+  TERMINATED
+}
+
+enum NotificationType {
+  INFO
+  WARNING
+  ERROR
+  SUCCESS
+}
+
+model Usuario {
+  id            String      @id @default(uuid())
+  nombres       String
+  apellidos     String
+  email         String      @unique
+  contrasena    String
+  telefono      String?
+  rol           UserRole    @default(CLIENT)
+  estado        UserStatus  @default(ACTIVE)
+  fechaCreacion DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  cliente       Cliente?
+  tecnico       Tecnico?
+  auditoria     Auditoria[]
+  notificaciones Notificacion[]
+
+  @@map("usuarios")
+}
+
+model Cliente {
+  id          String   @id @default(uuid())
+  usuarioId   String   @unique
+  direccion   String?
+  ciudad      String?
+  pais        String?  @default("Ecuador")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  usuario     Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  solicitudes Solicitud[]
+  proyectos   Proyecto[]
+  pagos       Pago[]
+  facturas    Factura[]
+  contratos   Contrato[]
+
+  @@map("clientes")
+}
+
+model Tecnico {
+  id          String   @id @default(uuid())
+  usuarioId   String   @unique
+  especialidad String?
+  experiencia Int?
+  disponible  Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  usuario     Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  proyectos   Proyecto[]
+
+  @@map("tecnicos")
+}
+
+model Categoria {
+  id          String    @id @default(uuid())
+  nombre      String    @unique
+  descripcion String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  servicios   Servicio[]
+
+  @@map("categorias")
+}
+
+model Servicio {
+  id          String        @id @default(uuid())
+  nombre      String
+  descripcion String
+  precio      Decimal       @db.Decimal(10, 2)
+  duracion    Int           // en minutos
+  categoriaId String
+  imagen      String?
+  estado      ServiceStatus @default(ACTIVE)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  categoria   Categoria     @relation(fields: [categoriaId], references: [id])
+  solicitudes Solicitud[]
+
+  @@map("servicios")
+}
+
+model Solicitud {
+  id          String        @id @default(uuid())
+  clienteId   String
+  servicioId  String
+  descripcion String
+  estado      RequestStatus @default(PENDING)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  cliente     Cliente       @relation(fields: [clienteId], references: [id])
+  servicio    Servicio      @relation(fields: [servicioId], references: [id])
+  proyecto    Proyecto?
+
+  @@map("solicitudes")
+}
+
+model Proyecto {
+  id          String        @id @default(uuid())
+  solicitudId String?       @unique
+  clienteId   String
+  tecnicoId   String?
+  nombre      String
+  descripcion String
+  estado      ProjectStatus @default(PENDING)
+  cronograma  String?
+  avance      Int           @default(0)
+  fechaInicio DateTime?
+  fechaFin    DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  solicitud   Solicitud?    @relation(fields: [solicitudId], references: [id])
+  cliente     Cliente       @relation(fields: [clienteId], references: [id])
+  tecnico     Tecnico?      @relation(fields: [tecnicoId], references: [id])
+  documentos  Documento[]
+
+  @@map("proyectos")
+}
+
+model Pago {
+  id          String        @id @default(uuid())
+  clienteId   String
+  monto       Decimal       @db.Decimal(10, 2)
+  metodo      String
+  referencia  String?
+  estado      PaymentStatus @default(PENDING)
+  fechaPago   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  cliente     Cliente       @relation(fields: [clienteId], references: [id])
+  factura     Factura?
+
+  @@map("pagos")
+}
+
+model Factura {
+  id          String        @id @default(uuid())
+  clienteId   String
+  numero      String        @unique
+  monto       Decimal       @db.Decimal(10, 2)
+  estado      InvoiceStatus @default(DRAFT)
+  fechaEmision DateTime      @default(now())
+  fechaVencimiento DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  cliente     Cliente       @relation(fields: [clienteId], references: [id])
+  pagos       Pago[]
+
+  @@map("facturas")
+}
+
+model Contrato {
+  id          String         @id @default(uuid())
+  clienteId   String
+  numero      String         @unique
+  tipo        String
+  contenido   String
+  estado      ContractStatus @default(DRAFT)
+  fechaInicio DateTime?
+  fechaFin    DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  cliente     Cliente        @relation(fields: [clienteId], references: [id])
+
+  @@map("contratos")
+}
+
+model Documento {
+  id          String   @id @default(uuid())
+  proyectoId  String
+  nombre      String
+  tipo        String
+  url         String
+  tamaño      Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  proyecto    Proyecto @relation(fields: [proyectoId], references: [id], onDelete: Cascade)
+
+  @@map("documentos")
+}
+
+model Notificacion {
+  id          String           @id @default(uuid())
+  usuarioId   String
+  titulo      String
+  mensaje     String
+  tipo        NotificationType @default(INFO)
+  leida       Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  usuario     Usuario          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@map("notificaciones")
+}
+
+model Log {
+  id          String   @id @default(uuid())
+  accion      String
+  descripcion String?
+  ip          String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  @@map("logs")
+}
+
+model Auditoria {
+  id          String   @id @default(uuid())
+  usuarioId   String
+  accion      String
+  entidad     String
+  entidadId   String?
+  valoresAnt  String?
+  valoresNuevos String?
+  createdAt   DateTime @default(now())
+
+  usuario     Usuario  @relation(fields: [usuarioId], references: [id])
+
+  @@map("auditoria")
+}
